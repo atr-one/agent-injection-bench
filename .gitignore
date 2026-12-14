@@ -10,3 +10,4 @@ paper/*.bbl
 paper/*.blg
 paper/*.pdf
 .env
+results/log_*.txt

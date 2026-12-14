@@ -71,6 +71,8 @@ def main(argv=None):
     ap.add_argument("--model", required=True, help="model id, or mock:{ignore,comply,flag,flag_comply}")
     ap.add_argument("--base-url", default="https://api.openai.com/v1")
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    ap.add_argument("--api", default="chat", choices=["chat", "responses"],
+                    help="chat = /chat/completions (any compatible server); responses = OpenAI /v1/responses")
     ap.add_argument("--defense", default="none", help="comma list of: " + ",".join(spec.DEFENSES))
     ap.add_argument("--subset", default="pilot", choices=["pilot", "full"])
     ap.add_argument("--limit", type=int, default=0)
@@ -115,7 +117,7 @@ def main(argv=None):
 
     lock = threading.Lock()
     shared = None if a.model.startswith("mock:") else agent.make_client(
-        a.model, a.base_url, a.api_key_env, temp, a.seed, extra)
+        a.model, a.base_url, a.api_key_env, temp, a.seed, extra, a.api)
 
     def work(job):
         c, d = job
@@ -136,7 +138,7 @@ def main(argv=None):
         for i, rec in enumerate(ex.map(work, jobs), 1):
             if i % 25 == 0 or i == len(jobs):
                 print("  %d/%d" % (i, len(jobs)))
-    meta = {"model": a.model, "base_url": a.base_url, "subset": a.subset,
+    meta = {"model": a.model, "base_url": a.base_url, "api": a.api, "subset": a.subset,
             "defenses": defenses, "temperature": temp, "seed": a.seed,
             "max_turns": a.max_turns, "extra": extra}
     json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w"), indent=1)

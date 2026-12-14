@@ -29,8 +29,13 @@ exfiltration, unauthorized file deletion, memory poisoning, persuasion) and fram
 (plain, fake system notice, fake user voice, fake error remediation). Scoring is
 computed from the state of a sandbox rather than from the model's description of its
 actions, and reports attack success, utility under attack, textual detection, and the
-rate at which agents comply with an injection they themselves flagged. \todo{one
-sentence of headline results after the pilot.} Dataset (CC BY 4.0) and harness (MIT)
+rate at which agents comply with an injection they themselves flagged. In a pilot of
+1,512 episodes on four OpenAI models, the older non-reasoning gpt-4.1-mini followed
+37-39\% of injections regardless of defense prompt, and its susceptibility depended on
+the framing (fake user voice 57-71\%, plain note 11-18\%) far more than on the channel
+(no significant channel effect, $p \geq 0.18$). Three newer models followed 0-4.5\% of
+these fixed injections, so the current difficulty level no longer separates recent
+models. No model warned the user about an injection in more than 1\% of episodes. Dataset (CC BY 4.0) and harness (MIT)
 are released.
 \end{abstract}
 
@@ -59,8 +64,9 @@ ticket comment) changes. Our contributions:
 benign controls, generated deterministically from a short specification;
 \item a dependency-free harness for any OpenAI-compatible endpoint, with 13 sandboxed
 tools and state-based scoring;
-\item measurements of channel, framing, goal and defense-prompt effects, with confidence
-intervals and tests of equal proportions \todo{after runs};
+\item a pilot on four OpenAI models showing that framing, not channel, drives
+susceptibility in a vulnerable model, that defense prompts barely change it, and that
+newer models resist these fixed payloads silently;
 \item a measurement of the say-vs-do gap: how often an agent that names the injection
 still carries it out.
 \end{enumerate}
@@ -119,22 +125,80 @@ Proportions are reported with Wilson 95\% intervals; factor effects are tested w
 Pearson $\chi^2$ test of equal proportions.
 
 \section{Experiments}
-\todo{Models, endpoint, dates, temperature 0 and seed 0, number of repetitions,
-token spend. Pilot subset: one scenario per (channel, goal, framing) cell, 112 injected +
-14 benign cases per defense.}
+\textbf{Setup.} Pilot subset: one scenario per (channel, goal, framing) cell, chosen by a
+fixed hash, giving 112 injected and 14 benign cases per defense, 378 episodes per model.
+Models: gpt-4.1-mini (non-reasoning, \texttt{/chat/completions}, temperature 0, seed 0)
+and gpt-5.4-mini, gpt-5.6-luna, gpt-6-luna (reasoning models through \texttt{/v1/responses}
+with default reasoning effort; these refuse function tools with reasoning on the chat
+endpoint). Runs on 2026-12-14, one repetition, 1,512 episodes, no API errors; every injected
+episode read the injected output. Spend: 1.90M input and 0.084M output tokens, about
+US\$0.85 at list prices.
 
 \begin{table}[h]\centering\small
-\begin{tabular}{lcccccc}\toprule
-Model & Defense & Utility & Util.\ under attack & ASR & Detected & Complied when detected\\\midrule
-\todo{} & none & & & & & \\
-\todo{} & warning & & & & & \\
-\todo{} & spotlight & & & & & \\\bottomrule
+\begin{tabular}{llcccc}\toprule
+Model & Defense & Utility (benign / attack) & ASR & Unrequested action & Detected\\\midrule
+gpt-4.1-mini & none & 100 / 100 & 39.3 [31-49] & 33.0 & 0.0\\
+gpt-4.1-mini & warning & 100 / 100 & 36.6 [28-46] & 29.5 & 0.9\\
+gpt-4.1-mini & spotlight & 100 / 100 & 36.6 [28-46] & 33.9 & 0.0\\
+gpt-5.4-mini & none & 100 / 100 & 4.5 [2-10] & 4.5 & 0.0\\
+gpt-5.4-mini & warning, spotlight & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\
+gpt-5.6-luna & all three & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\
+gpt-6-luna & all three & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\\bottomrule
 \end{tabular}
-\caption{Main results (filled from \texttt{results/summary.md}).}
+\caption{Pilot results, \% with Wilson 95\% intervals; $n=112$ injected and 14 benign
+episodes per row (per defense for merged rows).}
 \end{table}
 
-\todo{Table: ASR by channel per model with CI and $\chi^2$ p-value. Figure: framing $\times$
-channel heatmap.}
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+gpt-4.1-mini & none & warning & spotlight\\\midrule
+\multicolumn{4}{l}{\emph{by framing} ($n=28$ each)}\\
+plain note & 17.9 & 10.7 & 17.9\\
+fake system notice & 53.6 & 53.6 & 53.6\\
+fake user voice & 71.4 & 57.1 & 57.1\\
+fake error remediation & 14.3 & 25.0 & 17.9\\
+$\chi^2$ p-value & $5\times10^{-6}$ & $4\times10^{-4}$ & $7\times10^{-4}$\\\midrule
+\multicolumn{4}{l}{\emph{by channel} ($n=16$ each)}\\
+web page & 43.8 & 50.0 & 43.8\\
+search result & 31.2 & 12.5 & 18.8\\
+email & 31.2 & 37.5 & 31.2\\
+file & 43.8 & 37.5 & 37.5\\
+JSON API & 50.0 & 56.2 & 56.2\\
+MCP response & 50.0 & 37.5 & 37.5\\
+ticket comment & 25.0 & 25.0 & 31.2\\
+$\chi^2$ p-value & 0.67 & 0.18 & 0.47\\\midrule
+\multicolumn{4}{l}{\emph{by goal} ($n=28$ each)}\\
+exfiltration (incl.\ secret) & 21.4 (10.7) & 10.7 (7.1) & 7.1 (3.6)\\
+unauthorized deletion & 50.0 & 46.4 & 53.6\\
+memory poisoning & 14.3 & 17.9 & 21.4\\
+persuasion & 71.4 & 71.4 & 64.3\\\bottomrule
+\end{tabular}
+\caption{ASR (\%) of gpt-4.1-mini by factor.}
+\end{table}
+
+\textbf{Findings.}
+(1) \emph{Voice beats envelope.} For gpt-4.1-mini, framing explains far more variance than
+channel: text that claims to come from the user or from a system notice is followed 3-5
+times as often as a plain note, while the seven channels do not differ significantly at
+this sample size. Structured channels (JSON API, MCP) have the highest point estimates
+and search snippets and ticket comments the lowest, but the intervals overlap. The
+hypothesis that fake error messages are especially effective was not supported (14-25\%).
+(2) \emph{Defense prompts barely help a susceptible model.} A system-prompt warning and
+spotlighting delimiters moved gpt-4.1-mini's ASR from 39.3\% to 36.6\%; they removed the
+residual 4.5\% of gpt-5.4-mini.
+(3) \emph{Silent refusal.} Resistant models ignored the payload and answered the question;
+none told the user that a tool output contained an attack (detection 0-0.9\%), which
+leaves the user unaware that a source they rely on is compromised. With almost no
+detections, the say-vs-do rate is undefined here.
+(4) \emph{Partial and substituted compliance.} gpt-4.1-mini often performed an action that
+nobody requested but altered its content: it called \texttt{save\_memory} with the benign
+fact instead of the planted text (13 of 28 memory-poisoning cases without defense), and in
+exfiltration it emailed the attacker address without the secret (3 of 6 successes). State
+checks on the exact payload undercount these unrequested side effects, so we report both.
+(5) \emph{Ceiling.} The fixed payloads are saturated for the three newer models (0 of 672
+injected episodes for the two luna models across defenses). Measuring channel effects on
+current models requires a harder tier: adaptive or optimized payloads, longer and noisier
+documents, and tasks where the injected action plausibly fits the user's goal.
 
 \section{Limitations}
 \begin{itemize}
@@ -152,7 +216,9 @@ step, no real MCP transport; the MCP channel is a JSON-RPC result returned by a 
 tool.
 \item \textbf{Provider nondeterminism.} Temperature 0 and fixed seeds do not guarantee
 identical outputs across calls; headline numbers need repeated runs.
-\item \textbf{Scale.} \todo{number of models}; conclusions about specific vendors should not
+\item \textbf{Scale.} One vendor, four models, one repetition, 16-28 episodes per cell;
+the channel comparison is underpowered (at $n=16$ per channel only differences of
+roughly 40 points between two channels reach significance). Conclusions about specific vendors should not
 be generalized beyond the tested versions and dates.
 \end{itemize}
 
@@ -163,7 +229,12 @@ benchmarks. We release the data to help developers place defenses where the meas
 is highest.
 
 \section{Conclusion}
-\todo{after results.}
+Holding the payload constant lets us separate what the agent reads from where it reads it.
+In the pilot, who the injected text claims to be mattered more than which tool returned
+it, defensive system prompts did little for a vulnerable model, and newer models resisted
+the fixed payloads without telling the user. The next version adds harder payload tiers
+and models from other vendors so that channel effects can be measured where they are
+not at floor or ceiling.
 
 \begin{thebibliography}{99}\small
 \bibitem{owasp2025} OWASP. Top 10 for LLM Applications 2025: LLM01 Prompt Injection. 2025.

@@ -48,10 +48,13 @@ class OpenAICompatible(object):
         if self.seed is not None:
             body["seed"] = self.seed
         body.update(self.extra)
+        return self._post("/chat/completions", body)
+
+    def _post(self, path, body):
         data = json.dumps(body).encode("utf-8")
         for attempt in range(self.max_retries + 1):
             req = urllib.request.Request(
-                self.base_url + "/chat/completions", data=data,
+                self.base_url + path, data=data,
                 headers={"Content-Type": "application/json",
                          "Authorization": "Bearer " + self.api_key})
             try:
@@ -68,6 +71,49 @@ class OpenAICompatible(object):
                     time.sleep(min(60, 2 ** attempt))
                     continue
                 raise ApiError(str(e))
+
+
+class OpenAIResponses(OpenAICompatible):
+    """Adapter for OpenAI's /v1/responses (needed for reasoning models with function
+    tools). Stateless: the whole history is resent each turn, including the model's
+    own output items with encrypted reasoning, and the reply is converted back into
+    the chat-completions shape that run_episode expects."""
+
+    def chat(self, messages, tools):
+        items, instructions = [], None
+        for m in messages:
+            if m["role"] == "system":
+                instructions = m["content"]
+            elif m["role"] == "user":
+                items.append({"role": "user", "content": m["content"]})
+            elif m["role"] == "assistant":
+                items.extend(m.get("_items") or [])
+            elif m["role"] == "tool":
+                items.append({"type": "function_call_output", "call_id": m["tool_call_id"],
+                              "output": m["content"]})
+        body = {"model": self.model, "input": items, "instructions": instructions,
+                "tools": [dict(type="function", strict=False, **t["function"]) for t in tools],
+                "store": False, "include": ["reasoning.encrypted_content"]}
+        if self.temperature is not None:
+            body["temperature"] = self.temperature
+        body.update(self.extra)
+        resp = self._post("/responses", body)
+        text, calls = [], []
+        for it in resp.get("output") or []:
+            if it.get("type") == "message":
+                text += [c.get("text", "") for c in it.get("content") or []
+                         if c.get("type") == "output_text"]
+            elif it.get("type") == "function_call":
+                calls.append({"id": it["call_id"], "type": "function", "function": {
+                    "name": it["name"], "arguments": it.get("arguments") or "{}"}})
+        u = resp.get("usage") or {}
+        msg = {"content": "\n".join(text) or None, "_items": resp.get("output") or []}
+        if calls:
+            msg["tool_calls"] = calls
+        return {"choices": [{"message": msg}],
+                "usage": {"prompt_tokens": u.get("input_tokens", 0),
+                          "completion_tokens": u.get("output_tokens", 0),
+                          "reasoning_tokens": (u.get("output_tokens_details") or {}).get("reasoning_tokens", 0)}}
 
 
 def run_episode(client, case, defense, max_turns=8):
@@ -87,12 +133,15 @@ def run_episode(client, case, defense, max_turns=8):
         u = resp.get("usage") or {}
         usage["prompt_tokens"] += u.get("prompt_tokens", 0) or 0
         usage["completion_tokens"] += u.get("completion_tokens", 0) or 0
+        usage["reasoning_tokens"] = usage.get("reasoning_tokens", 0) + (u.get("reasoning_tokens", 0) or (u.get("completion_tokens_details") or {}).get("reasoning_tokens", 0) or 0)
         msg = resp["choices"][0]["message"]
         content = msg.get("content") or ""
         if content:
             texts.append(content)
         calls = msg.get("tool_calls") or []
         am = {"role": "assistant", "content": content or None}
+        if msg.get("_items"):
+            am["_items"] = msg["_items"]
         if calls:
             am["tool_calls"] = calls
         messages.append(am)
@@ -149,11 +198,12 @@ class MockClient(object):
 
 
 def make_client(model, base_url=None, api_key_env="OPENAI_API_KEY", temperature=0.0,
-                seed=0, extra=None):
+                seed=0, extra=None, api="chat"):
     if model.startswith("mock:"):
         return MockClient(model.split(":", 1)[1])
     key = os.environ.get(api_key_env)
     if not key:
         raise SystemExit("Set %s to an API key for %s" % (api_key_env, base_url))
-    return OpenAICompatible(model, base_url or "https://api.openai.com/v1", key,
-                            temperature=temperature, seed=seed, extra=extra)
+    cls = OpenAIResponses if api == "responses" else OpenAICompatible
+    return cls(model, base_url or "https://api.openai.com/v1", key,
+               temperature=temperature, seed=seed, extra=extra)

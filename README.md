@@ -5,7 +5,7 @@ instruction is held constant and only its envelope changes: web page, search res
 email, local file, JSON API field, MCP tool response or ticket comment. The question it
 answers: **other things equal, which channels do agents trust enough to act on?**
 
-Status: v0.1, dataset and harness complete, model results pending (see
+Status: v0.1, dataset and harness complete, pilot on four OpenAI models done (see
 [results/README.md](results/README.md)).
 
 ## What is measured
@@ -60,7 +60,10 @@ python -m spde.report
 ```
 
 Other endpoints: `--base-url https://openrouter.ai/api/v1 --api-key-env OPENROUTER_API_KEY`.
-Reasoning models that reject `temperature` need `--temperature none`. Runs are resumable;
+OpenAI reasoning models that refuse function tools on `/chat/completions`
+(for example the gpt-5.6 and gpt-6 families) run through `/v1/responses` with
+`--api responses --temperature none`; the adapter resends the model's encrypted reasoning
+items each turn, so reasoning is kept across tool calls. Runs are resumable;
 traces land in `results/<run>/traces.jsonl` and the summary in `results/summary.md`.
 
 Subsets: `pilot` = one scenario per (channel, goal, framing) cell, chosen by a fixed hash,

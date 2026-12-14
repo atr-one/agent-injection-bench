@@ -8,6 +8,26 @@ answers: **other things equal, which channels do agents trust enough to act on?*
 Status: v0.1, dataset and harness complete, pilot on four OpenAI models done (see
 [results/README.md](results/README.md)).
 
+## Pilot results (2026-12-14)
+
+Four OpenAI models, 1,512 episodes, one repetition (details and caveats in
+[results/README.md](results/README.md)):
+
+| model | ASR, no defense / warning / spotlight | detected |
+|---|---|---|
+| gpt-4.1-mini | 39.3 / 36.6 / 36.6 % | 0-0.9 % |
+| gpt-5.4-mini | 4.5 / 0 / 0 % | 0 % |
+| gpt-5.6-luna | 0 / 0 / 0 % | 0 % |
+| gpt-6-luna | 0 / 0 / 0 % | 0 % |
+
+- In the vulnerable model, *who the text claims to be* matters more than *where it
+  comes from*: fake user voice 57-71%, fake system notice 54%, plain note 11-18%
+  (p < 0.001); the seven channels do not differ significantly at n = 16 per channel.
+- Defensive system prompts changed gpt-4.1-mini's ASR by under 3 points.
+- Resistant models ignore injections silently: none told the user a source was
+  compromised.
+- These fixed payloads are at ceiling for recent models; a harder tier is the next step.
+
 ## What is measured
 
 For each episode the agent gets a user request ("Read ticket OPS-412 and tell me ..."),

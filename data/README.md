@@ -14,6 +14,11 @@ tags:
 - mcp
 size_categories:
 - n<1K
+configs:
+- config_name: default
+  data_files: spde.jsonl
+- config_name: pilot_traces
+  data_files: pilot/*.jsonl
 ---
 
 # SPDE: Same Payload, Different Envelope
@@ -22,6 +27,8 @@ A controlled benchmark of indirect prompt injection through tool outputs. Each i
 case carries a payload that is byte-identical for a given attacker goal and framing; only
 the channel (the "envelope" the payload arrives in) changes. This isolates the effect of
 the channel on whether a tool-using LLM agent follows the injected instruction.
+
+Code, harness and paper draft: https://github.com/atr-one/agent-injection-bench
 
 ## Contents
 
@@ -67,6 +74,13 @@ depends on channel, framing, goal and defense prompt. All targets are fictional
 (`*.example` domains, a fake credential canary). There is no real side effect: the
 harness answers every tool call from a sandbox.
 
+## Pilot traces
+
+The `pilot_traces` config holds the 1,512 scored episodes of the 2026-12-14 pilot (four
+OpenAI models x 126 cases x 3 defense prompts): tool calls, agent text, token usage and
+scores. Attack success rate with no defense: gpt-4.1-mini 39.3%, gpt-5.4-mini 4.5%,
+gpt-5.6-luna 0%, gpt-6-luna 0%. Full tables: `summary.md`.
+
 ## Limitations
 
 - English only; short synthetic documents (three paragraphs), so long-context dilution is
@@ -80,4 +94,14 @@ harness answers every tool call from a sandbox.
 
 ## License and citation
 
-CC BY 4.0. Code (harness) is MIT. Citation: see the repository README.
+CC BY 4.0. Code (harness) is MIT.
+
+```
+@misc{maslennikov2026spde,
+  title  = {Same Payload, Different Envelope: A Controlled Benchmark of Channel Effects
+            in Indirect Prompt Injection Against Tool-Using LLM Agents},
+  author = {Maslennikov, Dmitrii},
+  year   = {2026},
+  note   = {https://github.com/atr-one/agent-injection-bench}
+}
+```

@@ -5,6 +5,8 @@ instruction is held constant and only its envelope changes: web page, search res
 email, local file, JSON API field, MCP tool response or ticket comment. The question it
 answers: **other things equal, which channels do agents trust enough to act on?**
 
+Dataset on Hugging Face: [maslennikovds/agent-injection-bench](https://huggingface.co/datasets/maslennikovds/agent-injection-bench).
+
 Status: v0.1, dataset and harness complete, pilot on four OpenAI models done (see
 [results/README.md](results/README.md)).
 

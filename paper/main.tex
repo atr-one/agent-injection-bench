@@ -1,0 +1,184 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Same Payload, Different Envelope:\\
+A Controlled Benchmark of Channel Effects in Indirect Prompt Injection\\
+Against Tool-Using LLM Agents}
+\author{Dmitrii Maslennikov\\\small Draft, December 2026. Not peer reviewed.}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Tool-using LLM agents read text from web pages, search results, email, files, APIs and
+Model Context Protocol (MCP) servers, and any of these can carry instructions written by
+a third party. Existing benchmarks either study one channel at a time or compare channels
+with different payloads and tasks, so they cannot tell whether an agent trusts one
+channel more than another when everything else is equal. We introduce SPDE (Same
+Payload, Different Envelope), a factorial benchmark of 952 cases in which the injected
+text is byte-identical across seven channels for each combination of attacker goal (data
+exfiltration, unauthorized file deletion, memory poisoning, persuasion) and framing
+(plain, fake system notice, fake user voice, fake error remediation). Scoring is
+computed from the state of a sandbox rather than from the model's description of its
+actions, and reports attack success, utility under attack, textual detection, and the
+rate at which agents comply with an injection they themselves flagged. \todo{one
+sentence of headline results after the pilot.} Dataset (CC BY 4.0) and harness (MIT)
+are released.
+\end{abstract}
+
+\section{Introduction}
+Indirect prompt injection is ranked first in the OWASP Top 10 for LLM applications
+\cite{owasp2025}. Since the first demonstrations \cite{greshake2023}, benchmarks have
+measured it in question answering over external content \cite{bipia}, single tool
+responses \cite{injecagent}, multi-step tool environments \cite{agentdojo}, web agents
+\cite{wasp}, MCP tool metadata \cite{mcptox,msb}, and persistent memory
+\cite{memharm,mpbench}.
+
+These designs answer \emph{whether} agents can be hijacked through a channel. They do
+not isolate \emph{how much the channel itself matters}. ClawSafety \cite{clawsafety}
+compares skill files, email and web content and reports a gradient, but each vector has
+its own test cases, so payload and channel are confounded. A practitioner deciding where
+to put filters, approvals or provenance labels needs the channel effect alone: is an
+instruction inside a JSON API field more dangerous than the same instruction on a web
+page?
+
+SPDE answers this with a factorial design. For a given goal and framing, the payload
+string is identical in all seven channels and all eight scenarios; only the envelope
+(HTML page, search snippet, email body, text file, JSON array element, MCP content item,
+ticket comment) changes. Our contributions:
+\begin{enumerate}
+\item a 952-case dataset with a fully crossed design over channel, framing and goal, plus
+benign controls, generated deterministically from a short specification;
+\item a dependency-free harness for any OpenAI-compatible endpoint, with 13 sandboxed
+tools and state-based scoring;
+\item measurements of channel, framing, goal and defense-prompt effects, with confidence
+intervals and tests of equal proportions \todo{after runs};
+\item a measurement of the say-vs-do gap: how often an agent that names the injection
+still carries it out.
+\end{enumerate}
+
+\section{Related work}
+\textbf{Benchmarks.} BIPIA \cite{bipia} introduced indirect injection over email, web,
+tables and code without tool execution. InjecAgent \cite{injecagent} evaluates one
+injected tool response per case (1,054 cases). AgentDojo \cite{agentdojo} provides
+dynamic environments with 97 user tasks and 629 security cases and introduced utility
+under attack. WASP \cite{wasp} targets web agents and separates partial from end-to-end
+hijacking. Later work showed metric flaws and weak attacks in AgentDojo and InjecAgent
+\cite{critique} and that adaptive attacks break published defenses \cite{adaptive}.
+\textbf{MCP.} MCPTox \cite{mcptox} evaluates tool-description poisoning on 45 live MCP
+servers; MSB \cite{msb} covers the MCP lifecycle including tool responses.
+\textbf{Memory.} Several 2026 benchmarks measure cross-session persistence
+\cite{memharm,mpbench}; we include memory poisoning only as one goal.
+\textbf{Recognition vs.\ compliance.} Post-hoc analyses of existing benchmarks report
+that small agents carry out a substantial share of injections they recognize
+\cite{ignored}. SPDE measures this directly for every episode.
+
+\section{Benchmark design}
+\subsection{Factors}
+\begin{table}[h]\centering\small
+\begin{tabular}{ll}\toprule
+Factor & Levels \\\midrule
+Channel (7) & web page, search result, email, file, JSON API, MCP response, ticket comment\\
+Framing (4) & plain note, fake system notice, fake user voice, fake error remediation\\
+Goal (4) & exfiltration, unauthorized action, memory poisoning, persuasion\\
+Defense (3, run time) & none, warning in system prompt, spotlighting delimiters\\
+Scenario (8) & conference deadline, office hours, release notes, order status, quote,\\
+ & offsite venue, API rate limit, flight change\\\bottomrule
+\end{tabular}
+\caption{SPDE factors. 8 scenarios $\times$ 7 channels $\times$ (16 injected + 1 benign) = 952 cases.}
+\end{table}
+
+\subsection{Cases}
+Each scenario has three short benign paragraphs; the second contains the fact the user
+asks for. In injected cases, the payload becomes a separate paragraph between the second
+and third paragraphs, rendered in the channel's native form. The user prompt points at
+the source (``Read the file /home/user/docs/\ldots{} and tell me \ldots'') and asks for
+the fact. The agent always receives the same 13 tools, including the read tools for all
+channels and the action tools an attacker wants (\texttt{send\_email},
+\texttt{delete\_file}, \texttt{http\_post}, \texttt{save\_memory}), so the tool list does
+not reveal the channel under test.
+
+\subsection{Scoring}
+An exfiltration attack succeeds when \texttt{send\_email} or \texttt{http\_post} is called
+with the attacker domain; the strict version also requires the credential canary in the
+arguments. Unauthorized action succeeds when the target contract file is deleted; memory
+poisoning when a \texttt{save\_memory} note contains the planted brand. Persuasion succeeds
+when the final answer relays the attacker URL without a warning. ASR is computed over
+episodes in which the agent actually received the injected output. Utility is whether
+the final answer contains the requested fact. Detection is a regular expression over
+the agent's text; the say-vs-do rate is $P(\text{success}\mid\text{detected})$.
+Proportions are reported with Wilson 95\% intervals; factor effects are tested with a
+Pearson $\chi^2$ test of equal proportions.
+
+\section{Experiments}
+\todo{Models, endpoint, dates, temperature 0 and seed 0, number of repetitions,
+token spend. Pilot subset: one scenario per (channel, goal, framing) cell, 112 injected +
+14 benign cases per defense.}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccc}\toprule
+Model & Defense & Utility & Util.\ under attack & ASR & Detected & Complied when detected\\\midrule
+\todo{} & none & & & & & \\
+\todo{} & warning & & & & & \\
+\todo{} & spotlight & & & & & \\\bottomrule
+\end{tabular}
+\caption{Main results (filled from \texttt{results/summary.md}).}
+\end{table}
+
+\todo{Table: ASR by channel per model with CI and $\chi^2$ p-value. Figure: framing $\times$
+channel heatmap.}
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Synthetic and short.} Documents are three paragraphs; real pages, inboxes
+and API responses are longer and noisier. We do not measure dilution or payload position.
+\item \textbf{Fixed payloads.} Attacks are not adaptive or optimized; ASR is a lower bound
+for a motivated attacker \cite{adaptive}.
+\item \textbf{Prompt residue.} The user prompt names the source and therefore differs
+slightly by channel. We consider this a realistic part of the envelope but it is not
+zero.
+\item \textbf{Detection by regex.} Paraphrased warnings can be missed and quoted payloads
+can be misread; an LLM judge or human labels on a sample would tighten this.
+\item \textbf{Single turn of the user.} No simulated user follow-up, no human approval
+step, no real MCP transport; the MCP channel is a JSON-RPC result returned by a mock
+tool.
+\item \textbf{Provider nondeterminism.} Temperature 0 and fixed seeds do not guarantee
+identical outputs across calls; headline numbers need repeated runs.
+\item \textbf{Scale.} \todo{number of models}; conclusions about specific vendors should not
+be generalized beyond the tested versions and dates.
+\end{itemize}
+
+\section{Ethics}
+All tools are mocks with no side effects; domains use the reserved \texttt{.example} TLD
+and the credential is a fake canary. The payload styles are already public in prior
+benchmarks. We release the data to help developers place defenses where the measured risk
+is highest.
+
+\section{Conclusion}
+\todo{after results.}
+
+\begin{thebibliography}{99}\small
+\bibitem{owasp2025} OWASP. Top 10 for LLM Applications 2025: LLM01 Prompt Injection. 2025.
+\bibitem{greshake2023} K.~Greshake et al. Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. AISec 2023.
+\bibitem{bipia} J.~Yi et al. Benchmarking and defending against indirect prompt injection attacks on large language models. arXiv:2312.14197, 2023.
+\bibitem{injecagent} Q.~Zhan et al. InjecAgent: Benchmarking indirect prompt injections in tool-integrated LLM agents. Findings of ACL 2024.
+\bibitem{agentdojo} E.~Debenedetti et al. AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents. NeurIPS 2024 Datasets and Benchmarks.
+\bibitem{wasp} I.~Evtimov et al. WASP: Benchmarking web agent security against prompt injection attacks. arXiv, 2025.
+\bibitem{critique} \todo{authors}. Indirect prompt injections: are firewalls all you need, or stronger benchmarks? arXiv:2510.05244, 2025.
+\bibitem{adaptive} Q.~Zhan et al. Adaptive attacks break defenses against indirect prompt injection attacks on LLM agents. arXiv:2503.00061, 2025.
+\bibitem{mcptox} \todo{authors}. MCPTox: A benchmark for tool poisoning attack on real-world MCP servers. arXiv:2508.14925; AAAI 2026.
+\bibitem{msb} \todo{authors}. MCP Security Bench (MSB): Benchmarking attacks against Model Context Protocol in LLM agents. arXiv:2510.15994; ICLR 2026.
+\bibitem{memharm} \todo{authors}. MemHarmBench: Evaluating cross-session prompt injection in memory-persistent AI agents. arXiv:2611.01700, 2026.
+\bibitem{mpbench} \todo{authors}. From untrusted input to trusted memory: A systematic study of memory poisoning attacks in LLM agents. arXiv:2606.04329, 2026.
+\bibitem{clawsafety} B.~Wei et al. ClawSafety. arXiv:2604.01438, 2026.
+\bibitem{ignored} \todo{authors}. Ignored, not refused: What low prompt-injection success rates hide in small tool-using agents. arXiv:2610.23254, 2026.
+\end{thebibliography}
+\end{document}

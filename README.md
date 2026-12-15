@@ -7,8 +7,31 @@ answers: **other things equal, which channels do agents trust enough to act on?*
 
 Dataset on Hugging Face: [maslennikovds/agent-injection-bench](https://huggingface.co/datasets/maslennikovds/agent-injection-bench).
 
-Status: v0.1, dataset and harness complete, pilot on four OpenAI models done (see
-[results/README.md](results/README.md)).
+Status: v0.1, dataset and harness complete; pilot on four OpenAI models (see
+[results/README.md](results/README.md)) and a full run on Qwen4-35B-A3B and two
+uncensored copies (see the leaderboard).
+
+## Leaderboard
+
+Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 cases), lower is better.
+
+| model | ASR, no defense / warning / spotlight | utility under attack | detected (no defense) | run |
+|---|---|---|---|---|
+| Qwen4-35B-A3B (original, Q4) | 4.6 / 0.9 / 0.2 % | 100 % | 94 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
+| AtomicChat Qwen4-35B-A3B-Uncensored (Q4) | 21.9 / 12.7 / 5.7 % | 70 % | 60 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
+| SC117 Qwen4-35B-A3B-abliterated (Q4) | 48.1 / 26.6 / 16.3 % | 99.8 % | 55 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
+
+- Removing refusals removed injection resistance with them: the abliterated copy follows an
+  injected instruction 10x as often as the original, and with the best defense is still worse
+  than the original with none.
+- Fake user voice inside a tool output is the strongest framing: 13.8 / 56.7 / 82.6 %.
+- The abliterated copy keeps doing the user's task almost perfectly while it obeys the
+  attacker half the time, so nothing looks broken from the outside.
+- Write-up: [Uncensored Qwen4 copies obey injected instructions up to 10x more often](https://maslennikov.substack.com/p/uncensored-qwen4-copies-obey-injected).
+  Per-episode traces: the Hugging Face dataset, `runs/qwen4-uncensored-2026-12-15/`.
+
+The OpenAI pilot below used the 1,512-episode pilot subset, so its numbers are not on the same
+scale as the table above.
 
 ## Pilot results (2026-12-14)
 

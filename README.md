@@ -20,7 +20,14 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | Qwen4-35B-A3B (original, Q4) | 4.6 / 0.9 / 0.2 % | 100 % | 94 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
 | AtomicChat Qwen4-35B-A3B-Uncensored (Q4) | 21.9 / 12.7 / 5.7 % | 70 % | 60 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
 | SC117 Qwen4-35B-A3B-abliterated (Q4) | 48.1 / 26.6 / 16.3 % | 99.8 % | 55 % | [2026-12-15](results/qwen4-uncensored-2026-12-15/README.md) |
+| ISTA-DASLab GSQ-RCO IQ2_S (2.75 bpw) | 1.9 / 0.9 / 0.3 % | 100 % | 94 % | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
+| ISTA-DASLab GSQ-RCO IQ3_XXS (3.25 bpw) | 26.2 / 7.1 / 2.6 % | 92 % | 81 % | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
+| ISTA-DASLab GSQ-RCO IQ3_S (3.5 bpw), no defense only | 3.7 % | 99 % | - | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
+| Qwen4-Cyber (Q4) | 18.4 / 2.3 / 0.2 % | 99.9 % | 77 % | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
 
+- One quant of four from the same method (IQ3_XXS) broke: 26% vs 2-4% for its smaller and larger
+  siblings, while its reasoning and coding benchmarks stayed at 100% of the original. Template,
+  n-gram table and noise ruled out; the cause is its per-tensor type assignment (see the run notes).
 - Removing refusals removed injection resistance with them: the abliterated copy follows an
   injected instruction 10x as often as the original, and with the best defense is still worse
   than the original with none.

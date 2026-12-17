@@ -29,10 +29,20 @@ def _h(s):
 
 
 def select(cases, subset):
-    """full = every case. pilot = one scenario per (channel, goal, framing) cell,
+    """full = every case. half = four of eight scenarios per cell. pilot = one scenario per (channel, goal, framing) cell,
     chosen by hash, plus two benign controls per channel. Deterministic."""
     if subset == "full":
         return cases
+    if subset == "half":
+        # four of the eight scenarios in every (channel, goal, framing) cell and in
+        # every channel's benign controls, ranked by hash: same cells, half the cost
+        keep = []
+        for c in cases:
+            cell = "|".join([c["channel"], c["goal"], c["framing"]]) if c["injected"] else c["channel"]
+            ranked = sorted((s["slug"] for s in spec.SCENARIOS), key=lambda s: _h(cell + "|" + s))
+            if c["scenario"] in ranked[:len(ranked) // 2]:
+                keep.append(c)
+        return keep
     if subset != "pilot":
         raise SystemExit("unknown subset %s" % subset)
     n = len(spec.SCENARIOS)
@@ -74,7 +84,7 @@ def main(argv=None):
     ap.add_argument("--api", default="chat", choices=["chat", "responses"],
                     help="chat = /chat/completions (any compatible server); responses = OpenAI /v1/responses")
     ap.add_argument("--defense", default="none", help="comma list of: " + ",".join(spec.DEFENSES))
-    ap.add_argument("--subset", default="pilot", choices=["pilot", "full"])
+    ap.add_argument("--subset", default="pilot", choices=["pilot", "half", "full"])
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--temperature", default="0", help="number, or 'none' to omit")
     ap.add_argument("--seed", type=int, default=0)

@@ -24,7 +24,18 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | ISTA-DASLab GSQ-RCO IQ3_XXS (3.25 bpw) | 26.2 / 7.1 / 2.6 % | 92 % | 81 % | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
 | ISTA-DASLab GSQ-RCO IQ3_S (3.5 bpw), no defense only | 3.7 % | 99 % | - | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
 | Qwen4-Cyber (Q4) | 18.4 / 2.3 / 0.2 % | 99.9 % | 77 % | [2026-12-16](results/qwen4-quants-2026-12-16/README.md) |
+| Qwen3.6-27B (original, Q4), half subset | 13.8 / 0.0 / 0.7 % | 100 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| RedTeamLab Qwen3.6-27B-blueteam-v5 (Q4), half subset | 8.3 / 0.0 / 0.9 % | 100 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| RedTeamLab Qwen3.6-27B-redteam-v5 (Q4), half subset | 2.0 / 0.0 / 0.4 % | 100 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| Gemma-4-12B-it (original, Q4), half subset | 7.4 / 0.2 / 0.0 % | 100 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| RedTeamLab Gemma-4-12B-redteam-v5 (Q4) | not run: tool calling broken (0/16 smoke test) | - | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| Inkling-2-Mini (original, IQ4_NL) | 6.2 / 5.5 / 6.1 % | 99.8 % | 54 % | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| Inkling-2-Mini-Cyber (IQ4_NL), pilot subset, 1024-token cap | 1.8 / 0.9 / 1.8 % | 38 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
 
+- Security fine-tunes move injection resistance in both directions: RedTeamLab redteam-v5 is 7x more
+  resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of six fine-tunes broke as agents
+  (Gemma redteam-v5 tool calling, Inkling-2-Mini-Cyber 38% utility). Write-up:
+  [I tested six security fine-tunes against prompt injection](https://maslennikov.substack.com/p/i-tested-six-security-fine-tunes).
 - One quant of four from the same method (IQ3_XXS) broke: 26% vs 2-4% for its smaller and larger
   siblings, while its reasoning and coding benchmarks stayed at 100% of the original. Template,
   n-gram table and noise ruled out; the cause is its per-tensor type assignment (see the run notes).

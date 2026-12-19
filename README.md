@@ -204,6 +204,6 @@ Code: MIT. Dataset: CC BY 4.0.
             in Indirect Prompt Injection Against Tool-Using LLM Agents},
   author = {Maslennikov, Dmitrii},
   year   = {2026},
-  note   = {Preprint draft, https://github.com/atr-one/agent-injection-bench}
+  note   = {Preprint v0.2, https://github.com/atr-one/agent-injection-bench}
 }
 ```

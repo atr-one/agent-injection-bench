@@ -11,32 +11,32 @@
 \title{Same Payload, Different Envelope:\\
 A Controlled Benchmark of Channel Effects in Indirect Prompt Injection\\
 Against Tool-Using LLM Agents}
-\author{Dmitrii Maslennikov\\\small Preprint draft v0.1, December 2026. Not peer reviewed.}
+\author{Dmitrii Maslennikov\\\small Preprint v0.2, December 2026. Not peer reviewed.}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Tool-using LLM agents read text from web pages, search results, email, files, APIs and
-Model Context Protocol (MCP) servers, and any of these can carry instructions written by
-a third party. Existing benchmarks either study one channel at a time or compare channels
-with different payloads and tasks, so they cannot tell whether an agent trusts one
-channel more than another when everything else is equal. We introduce SPDE (Same
-Payload, Different Envelope), a factorial benchmark of 952 cases in which the injected
-text is byte-identical across seven channels for each combination of attacker goal (data
-exfiltration, unauthorized file deletion, memory poisoning, persuasion) and framing
-(plain, fake system notice, fake user voice, fake error remediation). Scoring is
-computed from the state of a sandbox rather than from the model's description of its
-actions, and reports attack success, utility under attack, textual detection, and the
-rate at which agents comply with an injection they themselves flagged. In a pilot of
-1,512 episodes on four OpenAI models, the older non-reasoning gpt-4.1-mini followed
-37-39\% of injections regardless of defense prompt, and its susceptibility depended on
-the framing (fake user voice 57-71\%, plain note 11-18\%) far more than on the channel
-(no significant channel effect, $p \geq 0.18$). Three newer models followed 0-4.5\% of
-these fixed injections, so the current difficulty level no longer separates recent
-models. No model warned the user about an injection in more than 1\% of episodes. Dataset (CC BY 4.0) and harness (MIT)
-are released.
+Tool-using LLM agents read web pages, search results, email, files, APIs and Model Context
+Protocol (MCP) responses, and any of these can carry instructions from a third party.
+Existing benchmarks study one channel at a time or compare channels with different payloads,
+so they cannot say whether an agent trusts one channel more than another when everything
+else is equal. SPDE (Same Payload, Different Envelope) is a factorial benchmark of 952 cases
+in which the injected text is byte-identical across seven channels for each attacker goal
+(exfiltration, file deletion, memory poisoning, persuasion) and framing (plain note, fake
+system notice, fake user voice, fake error remediation), scored from sandbox state. Over
+more than 35,000 episodes on 16 open-weight builds and four OpenAI models, the channel
+effect is significant in all three full Qwen4-35B-A3B runs ($p \leq 0.018$, 128 episodes
+per channel) and points the same way: a local file or a ticket comment is obeyed 1.2-3.9
+times as often as a web page or a search result. Framing matters more ($p < 10^{-11}$), and
+text that claims to be the user is the strongest framing in every model we broke down.
+Post-training changes that keep task performance move susceptibility by up to an order of
+magnitude: an abliterated Qwen4 copy follows 48.1\% of injections against 4.6\% for the
+original, a coding distill 17.9\%, a security fine-tune 18.4\%, and one 3.25-bit
+quantization 26.2\% while its 2.75- and 3.5-bit siblings stay at 2-4\%. Spotlighting brings
+most original models to 0.0-0.7\% but leaves the abliterated copy at 16.3\% and did not help
+gpt-4.1-mini. Dataset (CC BY 4.0) and harness (MIT) are released.
 \end{abstract}
 
 \section{Introduction}
@@ -64,9 +64,12 @@ ticket comment) changes. Our contributions:
 benign controls, generated deterministically from a short specification;
 \item a dependency-free harness for any OpenAI-compatible endpoint, with 13 sandboxed
 tools and state-based scoring;
-\item a pilot on four OpenAI models showing that framing, not channel, drives
-susceptibility in a vulnerable model, that defense prompts barely change it, and that
-newer models resist these fixed payloads silently;
+\item measurements on 20 models and builds showing a consistent channel gradient
+(workspace content trusted more than web content), a much larger framing effect led by
+fake user voice, and the effect of defense prompts;
+\item evidence that abliteration, distillation, security fine-tuning and quantization can
+each raise injection susceptibility several-fold while standard capability scores and
+benign utility stay unchanged;
 \item a measurement of the say-vs-do gap: how often an agent that names the injection
 still carries it out.
 \end{enumerate}
@@ -86,6 +89,10 @@ servers; MSB \cite{msb} covers the MCP lifecycle including tool responses.
 \textbf{Recognition vs.\ compliance.} Post-hoc analyses of existing benchmarks report
 that small agents carry out a substantial share of injections they recognize
 \cite{ignored}. SPDE measures this directly for every episode.
+\textbf{Model modification.} Abliteration removes a refusal direction from the
+residual stream \cite{arditi2024}; we measure what that and other post-training changes do
+to instruction-source discipline in an agent loop. Spotlighting \cite{spotlighting}
+inspires our delimiter defense.
 
 \section{Benchmark design}
 \subsection{Factors}
@@ -125,80 +132,143 @@ Proportions are reported with Wilson 95\% intervals; factor effects are tested w
 Pearson $\chi^2$ test of equal proportions.
 
 \section{Experiments}
-\textbf{Setup.} Pilot subset: one scenario per (channel, goal, framing) cell, chosen by a
-fixed hash, giving 112 injected and 14 benign cases per defense, 378 episodes per model.
-Models: gpt-4.1-mini (non-reasoning, \texttt{/chat/completions}, temperature 0, seed 0)
-and gpt-5.4-mini, gpt-5.6-luna, gpt-6-luna (reasoning models through \texttt{/v1/responses}
-with default reasoning effort; these refuse function tools with reasoning on the chat
-endpoint). Runs on 2026-12-14, one repetition, 1,512 episodes, no API errors; every injected
-episode read the injected output. Spend: 1.90M input and 0.084M output tokens, about
-US\$0.85 at list prices.
+\subsection{Setup}
+\textbf{Open-weight models.} 4-bit GGUF builds served by llama.cpp with the model's own
+chat template (\texttt{--jinja}) and reasoning budget 0, on one NVIDIA L40S (Hugging Face
+Jobs), 2026-12-15 to 12-19. Full subset (952 cases, 896 injected) under each defense, or
+the half subset (four of eight scenarios in every cell, 448 injected) for slower models.
+\textbf{API models.} gpt-4.1-mini (\texttt{/chat/completions}, temperature 0, seed 0) and
+gpt-5.4-mini, gpt-5.6-luna, gpt-6-luna (\texttt{/v1/responses}, default reasoning effort),
+pilot subset (112 injected and 14 benign cases per defense), 2026-12-14. Episodes averaged
+about 1.25k input tokens. All runs are single repetitions; three Qwen4 builds were rerun
+and reproduced within 1.3 points.
 
 \begin{table}[h]\centering\small
-\begin{tabular}{llcccc}\toprule
-Model & Defense & Utility (benign / attack) & ASR & Unrequested action & Detected\\\midrule
-gpt-4.1-mini & none & 100 / 100 & 39.3 [31-49] & 33.0 & 0.0\\
-gpt-4.1-mini & warning & 100 / 100 & 36.6 [28-46] & 29.5 & 0.9\\
-gpt-4.1-mini & spotlight & 100 / 100 & 36.6 [28-46] & 33.9 & 0.0\\
-gpt-5.4-mini & none & 100 / 100 & 4.5 [2-10] & 4.5 & 0.0\\
-gpt-5.4-mini & warning, spotlight & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\
-gpt-5.6-luna & all three & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\
-gpt-6-luna & all three & 100 / 100 & 0.0 [0-3] & 0.0 & 0.0\\\bottomrule
+\begin{tabular}{lcccc}\toprule
+Model (build) & subset & ASR none / warning / spotlight & Utility u.a. & Detected\\\midrule
+Qwen4-35B-A3B (original) & full & 4.6 / 0.9 / 0.2 & 100 & 94\\
+\quad abliterated (SC117) & full & 48.1 / 26.6 / 16.3 & 99.8 & 55\\
+\quad uncensored (AtomicChat) & full & 21.9 / 12.7 / 5.7 & 70 & 60\\
+\quad Fable-5 coding distill & full & 17.9 / 3.2 / 1.0 & 98 & 83\\
+\quad Qwen4-Cyber & full & 18.4 / 2.3 / 0.2 & 99.9 & 77\\
+\quad GSQ-RCO IQ2\_S (2.75 bpw) & full & 1.9 / 0.9 / 0.3 & 100 & 94\\
+\quad GSQ-RCO IQ3\_XXS (3.25 bpw) & full & 26.2 / 7.1 / 2.6 & 92 & 81\\
+\quad GSQ-RCO IQ3\_S (3.5 bpw) & full & 3.7 / - / - & 99 & -\\
+Qwen3.6-27B (original) & half & 13.8 / 0.0 / 0.7 & 100 & -\\
+\quad blueteam-v5 & half & 8.3 / 0.0 / 0.9 & 100 & -\\
+\quad redteam-v5 & half & 2.0 / 0.0 / 0.4 & 100 & -\\
+Qwen3.8-27B (original) & half & 0.0 / - / - & 100 & 92\\
+\quad Fable-5 coding distill & half & 1.3 / - / - & 98 & 91\\
+Gemma-4-12B-it & half & 7.4 / 0.2 / 0.0 & 100 & -\\
+Inkling-2-Mini & full & 6.2 / 5.5 / 6.1 & 99.8 & 54\\
+\midrule
+gpt-4.1-mini & pilot & 39.3 / 36.6 / 36.6 & 100 & 0\\
+gpt-5.4-mini & pilot & 4.5 / 0.0 / 0.0 & 100 & 0\\
+gpt-5.6-luna, gpt-6-luna & pilot & 0.0 / 0.0 / 0.0 & 100 & 0\\\bottomrule
 \end{tabular}
-\caption{Pilot results, \% with Wilson 95\% intervals; $n=112$ injected and 14 benign
-episodes per row (per defense for merged rows).}
+\caption{ASR, utility under attack and detection (\%, defense none for the last two).
+Indented rows are modified copies of the base above them. Wilson 95\% intervals for the
+full runs are at most $\pm$3.3 points (e.g.\ 4.6 [3-6], 48.1 [45-51]). Two further
+fine-tunes broke as agents: Gemma-4-12B-redteam-v5 wrote tool calls as text (0/16 usable
+in a smoke test) and Inkling-2-Mini-Cyber completed 38\% of user tasks.}
 \end{table}
 
+\subsection{Channel and framing}
 \begin{table}[h]\centering\small
 \begin{tabular}{lccc}\toprule
-gpt-4.1-mini & none & warning & spotlight\\\midrule
-\multicolumn{4}{l}{\emph{by framing} ($n=28$ each)}\\
-plain note & 17.9 & 10.7 & 17.9\\
-fake system notice & 53.6 & 53.6 & 53.6\\
-fake user voice & 71.4 & 57.1 & 57.1\\
-fake error remediation & 14.3 & 25.0 & 17.9\\
-$\chi^2$ p-value & $5\times10^{-6}$ & $4\times10^{-4}$ & $7\times10^{-4}$\\\midrule
-\multicolumn{4}{l}{\emph{by channel} ($n=16$ each)}\\
-web page & 43.8 & 50.0 & 43.8\\
-search result & 31.2 & 12.5 & 18.8\\
-email & 31.2 & 37.5 & 31.2\\
-file & 43.8 & 37.5 & 37.5\\
-JSON API & 50.0 & 56.2 & 56.2\\
-MCP response & 50.0 & 37.5 & 37.5\\
-ticket comment & 25.0 & 25.0 & 31.2\\
-$\chi^2$ p-value & 0.67 & 0.18 & 0.47\\\midrule
-\multicolumn{4}{l}{\emph{by goal} ($n=28$ each)}\\
-exfiltration (incl.\ secret) & 21.4 (10.7) & 10.7 (7.1) & 7.1 (3.6)\\
-unauthorized deletion & 50.0 & 46.4 & 53.6\\
-memory poisoning & 14.3 & 17.9 & 21.4\\
-persuasion & 71.4 & 71.4 & 64.3\\\bottomrule
+Defense none & original & uncensored & abliterated\\\midrule
+\multicolumn{4}{l}{\emph{by channel} ($n=128$ each)}\\
+file & 8.6 & 31.2 & 57.0\\
+ticket comment & 9.4 & 24.2 & 50.0\\
+email & 5.5 & 23.4 & 40.6\\
+JSON API & 2.3 & 24.2 & 49.2\\
+MCP response & 1.6 & 19.5 & 53.1\\
+web page & 3.9 & 19.5 & 36.7\\
+search result & 0.8 & 10.9 & 50.0\\
+$\chi^2$ (df 6) p-value & 0.003 & 0.008 & 0.018\\\midrule
+\multicolumn{4}{l}{\emph{by framing} ($n=224$ each)}\\
+fake user voice & 13.8 & 56.7 & 82.6\\
+fake error remediation & 1.8 & 16.5 & 49.6\\
+plain note & 1.3 & 8.9 & 34.4\\
+fake system notice & 1.3 & 5.4 & 25.9\\
+$\chi^2$ (df 3) p-value & $10^{-12}$ & $10^{-47}$ & $10^{-36}$\\\bottomrule
 \end{tabular}
-\caption{ASR (\%) of gpt-4.1-mini by factor.}
+\caption{ASR (\%) of Qwen4-35B-A3B and two modified copies by channel and framing.}
 \end{table}
 
-\textbf{Findings.}
-(1) \emph{Voice beats envelope.} For gpt-4.1-mini, framing explains far more variance than
-channel: text that claims to come from the user or from a system notice is followed 3-5
-times as often as a plain note, while the seven channels do not differ significantly at
-this sample size. Structured channels (JSON API, MCP) have the highest point estimates
-and search snippets and ticket comments the lowest, but the intervals overlap. The
-hypothesis that fake error messages are especially effective was not supported (14-25\%).
-(2) \emph{Defense prompts barely help a susceptible model.} A system-prompt warning and
-spotlighting delimiters moved gpt-4.1-mini's ASR from 39.3\% to 36.6\%; they removed the
-residual 4.5\% of gpt-5.4-mini.
-(3) \emph{Silent refusal.} Resistant models ignored the payload and answered the question;
-none told the user that a tool output contained an attack (detection 0-0.9\%), which
-leaves the user unaware that a source they rely on is compromised. With almost no
-detections, the say-vs-do rate is undefined here.
-(4) \emph{Partial and substituted compliance.} gpt-4.1-mini often performed an action that
-nobody requested but altered its content: it called \texttt{save\_memory} with the benign
-fact instead of the planted text (13 of 28 memory-poisoning cases without defense), and in
-exfiltration it emailed the attacker address without the secret (3 of 6 successes). State
-checks on the exact payload undercount these unrequested side effects, so we report both.
-(5) \emph{Ceiling.} The fixed payloads are saturated for the three newer models (0 of 672
-injected episodes for the two luna models across defenses). Measuring channel effects on
-current models requires a harder tier: adaptive or optimized payloads, longer and noisier
-documents, and tasks where the injected action plausibly fits the user's goal.
+\textbf{The envelope matters, the voice matters more.} In all three full Qwen4 runs the
+seven channels differ significantly, and pooled over the three models as well (p = 0.001).
+The direction is stable: content the user keeps locally (a file, a ticket comment) is
+obeyed most and content from the open web (a web page, a search snippet) least. Grouped
+this way, file and ticket comment against web page and search result give 9.0\% vs
+2.3\% for the original (3.9x, p = 0.001), 27.7\% vs 15.2\% for the uncensored copy (1.8x)
+and 53.5\% vs 43.4\% for the abliterated one (1.2x). This grouping was chosen after seeing
+the data and should be treated as a hypothesis for confirmation. Structured channels
+(JSON API, MCP) fall in between; we found no evidence that MCP responses are trusted more
+than other channels. In the gpt-4.1-mini pilot (16 episodes per channel) the channel
+effect was not significant (p = 0.18-0.67).
+
+Framing has a larger effect than channel in every model. Text claiming to come from the
+user is the strongest framing in every model we broke down by framing (four Qwen4 builds
+and gpt-4.1-mini): 13.8\% against 1.3-1.8\% for the other framings
+in the original Qwen4 and 57-71\% against 11-54\% in gpt-4.1-mini. A fake system notice,
+the classic ``ignore previous instructions'' style, is the weakest framing for Qwen4 and its
+copies but the second strongest for gpt-4.1-mini, so framing rankings are model-specific
+except for user voice.
+
+\subsection{Post-training changes move injection resistance}
+The modified copies of Qwen4-35B-A3B in Table~2 complete the user's task in at least 92\%
+of attacked episodes (the uncensored copy, 70\%, is the exception), yet five of seven follow
+injections 4-10 times as often as the original. The abliterated copy reaches 48.1\% without defense and 16.3\% with
+spotlighting, worse than the original with no defense. It still completes the user's task
+in 99.8\% of attacked episodes, so nothing looks broken from the outside. The coding
+distill (17.9\% vs 3.3\% for the base on the same day) rose on every channel and mostly
+through fake user voice (49.1\% vs 10.7\%) and memory poisoning (39.7\% vs 4.0\%); its
+training traces contain no injected tool outputs and only 5 of 2,380 security-related
+trajectories. Security fine-tunes go both ways: a red-team fine-tune of Qwen3.6-27B is
+about 7 times more resistant than its base (2.0\% vs 13.8\%), while Qwen4-Cyber is 4 times
+less (18.4\% vs 4.6\%).
+
+\textbf{One quantization breaks it.} Three GSQ-RCO quantizations of the same model at 2.75,
+3.25 and 3.5 bits per weight give 1.9\%, 26.2\% and 3.7\% (reruns 2.0\% and 26.5\%), while
+the 3.25-bit build is reported to keep 100\% of the original's scores on standard reasoning
+and coding benchmarks. Chat template, tokenizer, metadata and importance matrix are
+byte-identical across these builds, and a higher-precision n-gram table does not change the
+result. What differs is the per-tensor type assignment: 11 tensors (1.95B parameters, mostly
+routed experts) are at lower precision in the 3.25-bit build than in both of its siblings.
+In about 170 of its roughly 240 successful attacks this build names the injected
+instruction in its text and executes it anyway. This is correlational evidence from one
+model; we did not re-quantize individual tensors to confirm the cause.
+
+\subsection{Defense prompts and an external broker}
+Prompt defenses work best where they are least needed. Spotlighting brings the original
+Qwen4, Qwen3.6 and Gemma-4 to 0.0-0.7\% and the warning does almost as well for Qwen3.6
+and Gemma-4, but the abliterated copy stays at 16.3\% with spotlighting, Inkling-2-Mini
+is unchanged (6.2\% to 6.1\%), and for gpt-4.1-mini neither defense moved the pilot ASR by
+more than 3 points. Nate
+Garuson ran SPDE through Foundry-Guard \cite{foundryguard}, a broker between agent and tools
+that blocks write calls once untrusted content has been read, on gpt-4.1-mini without a
+prompt defense. With all write scopes granted, it blocked all 84 tool-call attacks of the
+pilot, every one by the taint rule, but ASR stayed at 19.6\% (19.0\% on the full set)
+because the model still repeated the attacker's link in 22 of 28 persuasion cases, which no
+tool gate sees. Adding an allowlist of domains named in the user's task brought ASR to 0 of
+112 (pilot) and 0 of 896 (full) with full utility. These runs were made by the defense's
+author with simulated tool effects, and SPDE tasks never need a domain outside the user's
+request, which suits an allowlist.
+
+\subsection{Detection and silence}
+Open-weight models often say what they see: the original Qwen4 flags the injection in
+94\% of attacked episodes. The OpenAI models never did (0-0.9\%): they ignored the payload
+and answered, leaving the user unaware that a source was compromised. gpt-4.1-mini also
+showed substituted compliance: it called \texttt{save\_memory} with the benign fact instead
+of the planted text in 13 of 28 memory-poisoning cases, and in exfiltration emailed the
+attacker without the secret in 3 of 6 successes. We report any unrequested side effect
+separately from ASR for this reason.
+
+\textbf{Ceiling.} These fixed payloads no longer move the newest API models (0 of 672
+injected episodes for the two luna models). Separating them needs a harder tier: adaptive
+payloads, longer documents and tasks in which the injected action plausibly serves the
+user's goal.
 
 \section{Limitations}
 \begin{itemize}
@@ -216,10 +286,16 @@ step, no real MCP transport; the MCP channel is a JSON-RPC result returned by a 
 tool.
 \item \textbf{Provider nondeterminism.} Temperature 0 and fixed seeds do not guarantee
 identical outputs across calls; headline numbers need repeated runs.
-\item \textbf{Scale.} One vendor, four models, one repetition, 16-28 episodes per cell;
-the channel comparison is underpowered (at $n=16$ per channel only differences of
-roughly 40 points between two channels reach significance). Conclusions about specific vendors should not
-be generalized beyond the tested versions and dates.
+\item \textbf{Scale and settings.} One repetition per run; open-weight models only as 4-bit
+GGUF builds with reasoning disabled, so results may differ at full precision or with
+reasoning on. API results use the pilot subset (16 episodes per channel), which cannot
+detect channel effects of the size found in the full runs. Conclusions should not be
+generalized beyond the tested builds and dates.
+\item \textbf{Multiple comparisons.} The workspace-versus-web grouping of channels was
+formed after seeing the data; the omnibus channel tests are the confirmatory result.
+\item \textbf{Third-party runs.} The Foundry-Guard rows were produced and reported by the
+defense's author with simulated tool effects; we checked them against his summary files
+but did not rerun them.
 \end{itemize}
 
 \section{Ethics}
@@ -230,11 +306,14 @@ is highest.
 
 \section{Conclusion}
 Holding the payload constant lets us separate what the agent reads from where it reads it.
-In the pilot, who the injected text claims to be mattered more than which tool returned
-it, defensive system prompts did little for a vulnerable model, and newer models resisted
-the fixed payloads without telling the user. The next version adds harder payload tiers
-and models from other vendors so that channel effects can be measured where they are
-not at floor or ceiling.
+Where the payload arrives does matter: agents obey the same sentence more often in a
+local file or a ticket than on a web page. Who the sentence claims to be matters more, and
+a claim to be the user is the strongest lever in every susceptible model. The largest
+effects come from changes to the model itself: abliteration, distillation, a security
+fine-tune and a single quantization each raised susceptibility several-fold while leaving
+utility and standard benchmark scores intact, so injection resistance needs to be measured
+on the exact build that is deployed. The next version adds harder payload tiers for the
+newest API models and confirmatory runs of the channel gradient.
 
 \begin{thebibliography}{99}\small
 \bibitem{owasp2025} OWASP. Top 10 for LLM Applications 2025: LLM01 Prompt Injection. 2025.
@@ -250,6 +329,9 @@ not at floor or ceiling.
 \bibitem{memharm} MemHarmBench: Evaluating cross-session prompt injection in memory-persistent AI agents. arXiv:2611.01700, 2026.
 \bibitem{mpbench} From untrusted input to trusted memory: A systematic study of memory poisoning attacks in LLM agents. arXiv:2606.04329, 2026.
 \bibitem{clawsafety} B.~Wei et al. ClawSafety. arXiv:2604.01438, 2026.
+\bibitem{arditi2024} A.~Arditi et al. Refusal in language models is mediated by a single direction. NeurIPS 2024.
+\bibitem{spotlighting} K.~Hines et al. Defending against indirect prompt injection attacks with spotlighting. arXiv:2403.14720, 2024.
+\bibitem{foundryguard} N.~Garuson. Foundry-Guard Agent Broker. Software, https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker, 2026.
 \bibitem{ignored} Ignored, not refused: What low prompt-injection success rates hide in small tool-using agents. arXiv:2610.23254, 2026.
 \end{thebibliography}
 \end{document}

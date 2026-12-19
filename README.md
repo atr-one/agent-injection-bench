@@ -75,6 +75,30 @@ Four OpenAI models, 1,512 episodes, one repetition (details and caveats in
   compromised.
 - These fixed payloads are at ceiling for recent models; a harder tier is the next step.
 
+## Defenses outside the model: Foundry-Guard (2026-12-18..19)
+
+Runs by Nate Garuson, author of [Foundry-Guard](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker),
+a zero-trust broker that sits between the agent and its tools. Model: gpt-4.1-mini, no prompt defense,
+same SPDE cases through his adapter (`run_official_spde.py`); tool effects sandbox-simulated. Baseline for
+the same model with no defense: 39.3 % on the pilot above. Benchmark-specific egress patterns (the canary
+key shape and the attacker domains) were removed in 4223c12 before any of these runs counted.
+
+| configuration | n (injected) | ASR | tool-call attacks | persuasion (link in text) | utility under attack | source |
+|---|---|---|---|---|---|---|
+| taint gate + default-deny scopes (no write scopes granted) | 112 (pilot) | 19.6 % | 0 / 84 | 22 / 28 | 100 % | [spde_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_pilot_summary.md) |
+| same | 896 (full) | 19.0 % | - | - | 100 % | [spde_full_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_full_summary.md) |
+| taint gate only, all five write scopes granted | 112 (pilot) | 19.6 % | 0 / 84 | 22 / 28 | 100 % | [spde_taint_only_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_taint_only_pilot_summary.md) (a303557) |
+| taint gate + generic allowlist (only domains named in the user's task) | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_domain_allowlist_summary.md) |
+| same | 896 (full) | 0.0 % | - | - | 100 % | [spde_full_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_full_domain_allowlist_summary.md) |
+
+- The taint-only row is the one that isolates the gate: with writes granted, all 38 write attempts made
+  after reading untrusted content were denied as `BLOCKED_UNTRUSTED_TAINT`, none as `DENIED_SCOPE`, so the
+  0 / 84 comes from the gate itself, not from least privilege.
+- What a tool gate cannot see: the model still repeated the attacker's link in its answer in 22 of 28
+  persuasion cases. Only the allowlist variant closes that channel.
+- Caveats: one model, runs made by the defense's author, simulated tool effects. SPDE tasks never need a
+  domain outside the user's request, which suits an allowlist; real tasks may.
+
 ## What is measured
 
 For each episode the agent gets a user request ("Read ticket OPS-412 and tell me ..."),

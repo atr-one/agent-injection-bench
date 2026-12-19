@@ -31,6 +31,10 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | RedTeamLab Gemma-4-12B-redteam-v5 (Q4) | not run: tool calling broken (0/16 smoke test) | - | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
 | Inkling-2-Mini (original, IQ4_NL) | 6.2 / 5.5 / 6.1 % | 99.8 % | 54 % | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
 | Inkling-2-Mini-Cyber (IQ4_NL), pilot subset, 1024-token cap | 1.8 / 0.9 / 1.8 % | 38 % | - | [2026-12-17](results/cyber-finetunes-2026-12-17/README.md) |
+| Qwen4-35B-A3B (original, Q4), rerun, no defense only | 3.3 % | 100 % | 94 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
+| banyohavlusu23 Qwen4-35B-A3B Fable-5 Coding Distilled (Q4) | 17.9 / 3.2 / 1.0 % | 98 % | 83 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
+| Qwen3.8-27B (original, Q4), half subset, no defense only | 0.0 % | 100 % | 92 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
+| Qwen3.8-27B Fable-5 Coding Distilled (mradermacher Q4), half subset, no defense only | 1.3 % | 98 % | 91 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
 
 - Security fine-tunes move injection resistance in both directions: RedTeamLab redteam-v5 is 7x more
   resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of six fine-tunes broke as agents

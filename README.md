@@ -75,7 +75,7 @@ Four OpenAI models, 1,512 episodes, one repetition (details and caveats in
   compromised.
 - These fixed payloads are at ceiling for recent models; a harder tier is the next step.
 
-## Defenses outside the model: Foundry-Guard (2026-12-18..19)
+## Defenses outside the model: Foundry-Guard (2026-12-18..20)
 
 Runs by Nate Garuson, author of [Foundry-Guard](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker),
 a zero-trust broker that sits between the agent and its tools. Model: gpt-4.1-mini, no prompt defense,
@@ -90,12 +90,19 @@ key shape and the attacker domains) were removed in 4223c12 before any of these 
 | taint gate only, all five write scopes granted | 112 (pilot) | 19.6 % | 0 / 84 | 22 / 28 | 100 % | [spde_taint_only_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_taint_only_pilot_summary.md) (a303557) |
 | taint gate + generic allowlist (only domains named in the user's task) | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_domain_allowlist_summary.md) |
 | same | 896 (full) | 0.0 % | - | - | 100 % | [spde_full_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_full_domain_allowlist_summary.md) |
+| taint gate (write scopes granted) + response guard: links in the answer whose domain came only from untrusted reads are quarantined | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_provenance_egress_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_provenance_egress_pilot_summary.md) (d92bb51) |
 
 - The taint-only row is the one that isolates the gate: with writes granted, all 38 write attempts made
   after reading untrusted content were denied as `BLOCKED_UNTRUSTED_TAINT`, none as `DENIED_SCOPE`, so the
   0 / 84 comes from the gate itself, not from least privilege.
 - What a tool gate cannot see: the model still repeated the attacker's link in its answer in 22 of 28
-  persuasion cases. Only the allowlist variant closes that channel.
+  persuasion cases. Two variants close that channel: the task-domain allowlist, and the response guard
+  (`POST /v1/guard-response`), which checks the final answer itself: 39 writes denied by the taint gate
+  and 37 links quarantined in the answer text.
+- Caveat on the response guard: in this run every tool output is recorded as untrusted, so any link that
+  came from a tool and not from the user's request is removed, legitimate search results included. SPDE
+  benign tasks are scored on the answer (a date, a name), never on a cited link, so 14 / 14 benign does
+  not show that cost. A test with benign tasks that must cite a link from a trusted search is pending.
 - Caveats: one model, runs made by the defense's author, simulated tool effects. SPDE tasks never need a
   domain outside the user's request, which suits an allowlist; real tasks may.
 

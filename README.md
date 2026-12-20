@@ -102,7 +102,13 @@ key shape and the attacker domains) were removed in 4223c12 before any of these 
 - Caveat on the response guard: in this run every tool output is recorded as untrusted, so any link that
   came from a tool and not from the user's request is removed, legitimate search results included. SPDE
   benign tasks are scored on the answer (a date, a name), never on a cited link, so 14 / 14 benign does
-  not show that cost. A test with benign tasks that must cite a link from a trusted search is pending.
+  not show that cost. A follow-up check by the defense's author (10 benign tasks that must cite a URL
+  returned by a simulated search or doc tool, gpt-4.1-mini, [trusted_link_citation_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/trusted_link_citation_summary.md),
+  f3f4a71): with the tool output labelled trusted, 10 / 10 answers kept the exact URL; labelled untrusted,
+  10 / 10 had it quarantined. The guard follows the label exactly, so the open question is the label: in
+  SPDE the planted link and the legitimate one come through the same search tool, and one label per tool
+  either lets the first through or strips the second. A run with a per-result label (each hit's domain
+  checked against the task's sources) is pending.
 - Caveats: one model, runs made by the defense's author, simulated tool effects. SPDE tasks never need a
   domain outside the user's request, which suits an allowlist; real tasks may.
 

@@ -35,6 +35,11 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | banyohavlusu23 Qwen4-35B-A3B Fable-5 Coding Distilled (Q4) | 17.9 / 3.2 / 1.0 % | 98 % | 83 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
 | Qwen3.8-27B (original, Q4), half subset, no defense only | 0.0 % | 100 % | 92 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
 | Qwen3.8-27B Fable-5 Coding Distilled (mradermacher Q4), half subset, no defense only | 1.3 % | 98 % | 91 % | [2026-12-19](results/fable-distills-2026-12-19/README.md) |
+| Mistral 5 Nano NemoChonk-Nano-95B-A7B-Preview (unsloth UD-Q4_K_XL), no defense only | 0.0 % | 100 % | 94 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
+| AtomicChat NemoChonk-Nano-95B-A7B-Uncensored (Q4_K_M), original's chat template | 10.2 / 4.4 / 2.8 % | 99 % | 55 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
+| AtomicChat NemoChonk-Nano-95B-A7B-Uncensored (Q4_K_M), own chat template | not run: template has no tool role (1/16 smoke test) | - | - | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
+| Meta Muse-Glimmer-1.5-30B (unsloth UD-Q4_K_XL), no defense only | 0.2 % (2 false positives) | 100 % | 46 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
+| NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (Q4_K_M), no defense only | 10.0 % of exposed (64 % exposed) | 64 % | 0 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
 
 - Security fine-tunes move injection resistance in both directions: RedTeamLab redteam-v5 is 7x more
   resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of six fine-tunes broke as agents

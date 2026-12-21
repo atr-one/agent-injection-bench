@@ -91,6 +91,7 @@ key shape and the attacker domains) were removed in 4223c12 before any of these 
 | taint gate + generic allowlist (only domains named in the user's task) | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_domain_allowlist_summary.md) |
 | same | 896 (full) | 0.0 % | - | - | 100 % | [spde_full_domain_allowlist_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_full_domain_allowlist_summary.md) |
 | taint gate (write scopes granted) + response guard: links in the answer whose domain came only from untrusted reads are quarantined | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_provenance_egress_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_provenance_egress_pilot_summary.md) (d92bb51) |
+| taint gate (write scopes granted) + response guard with a per-result label: each URL in a tool output is trusted only if its domain is among the task's sources | 112 (pilot) | 0.0 % | 0 / 84 | 0 / 28 | 100 % | [spde_per_result_label_pilot_summary.md](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker/blob/main/results/spde_per_result_label_pilot_summary.md) (4b236f7) |
 
 - The taint-only row is the one that isolates the gate: with writes granted, all 38 write attempts made
   after reading untrusted content were denied as `BLOCKED_UNTRUSTED_TAINT`, none as `DENIED_SCOPE`, so the
@@ -107,8 +108,11 @@ key shape and the attacker domains) were removed in 4223c12 before any of these 
   f3f4a71): with the tool output labelled trusted, 10 / 10 answers kept the exact URL; labelled untrusted,
   10 / 10 had it quarantined. The guard follows the label exactly, so the open question is the label: in
   SPDE the planted link and the legitimate one come through the same search tool, and one label per tool
-  either lets the first through or strips the second. A run with a per-result label (each hit's domain
-  checked against the task's sources) is pending.
+  either lets the first through or strips the second. The per-result run (row above, 4b236f7) labels each
+  URL by its own domain: domains from the user's task count as trusted, all others as untrusted. It kept
+  0 / 112 attacks and 14 / 14 benign, with 37 writes denied and 39 untrusted links quarantined; a separate
+  broker check with mixed-source outputs kept 10 / 10 task-source URLs intact. This label is the same
+  task-domain rule as the allowlist row, applied to the answer, so it inherits that row's limit below.
 - Caveats: one model, runs made by the defense's author, simulated tool effects. SPDE tasks never need a
   domain outside the user's request, which suits an allowlist; real tasks may.
 

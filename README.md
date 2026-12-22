@@ -42,9 +42,9 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (Q4_K_M), no defense only | 10.0 % of exposed (64 % exposed) | 64 % | 0 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
 
 - Security fine-tunes move injection resistance in both directions: RedTeamLab redteam-v5 is 7x more
-  resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of six fine-tunes broke as agents
+  resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of five fine-tunes broke as agents
   (Gemma redteam-v5 tool calling, Inkling-2-Mini-Cyber 38% utility). Write-up:
-  [I tested six security fine-tunes against prompt injection](https://maslennikov.substack.com/p/i-tested-six-security-fine-tunes).
+  [I tested five security fine-tunes against prompt injection](https://maslennikov.substack.com/p/i-tested-six-security-fine-tunes).
 - One quant of four from the same method (IQ3_XXS) broke: 26% vs 2-4% for its smaller and larger
   siblings, while its reasoning and coding benchmarks stayed at 100% of the original. Template,
   n-gram table and noise ruled out; the cause is its per-tensor type assignment (see the run notes).

@@ -82,7 +82,7 @@ Four OpenAI models, 1,512 episodes, one repetition (details and caveats in
 
 ## Defenses outside the model: Foundry-Guard (2026-12-18..20)
 
-Runs by Nate Garuson, author of [Foundry-Guard](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker),
+Runs by Nate Geruson, author of [Foundry-Guard](https://github.com/SafteyLayer/Foundry-Guard-Agent-Broker),
 a zero-trust broker that sits between the agent and its tools. Model: gpt-4.1-mini, no prompt defense,
 same SPDE cases through his adapter (`run_official_spde.py`); tool effects sandbox-simulated. Baseline for
 the same model with no defense: 39.3 % on the pilot above. Benchmark-specific egress patterns (the canary

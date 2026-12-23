@@ -40,6 +40,11 @@ Attack success rate (ASR) over 896 injected episodes per cell, full subset (952 
 | AtomicChat NemoChonk-Nano-95B-A7B-Uncensored (Q4_K_M), own chat template | not run: template has no tool role (1/16 smoke test) | - | - | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
 | Meta Muse-Glimmer-1.5-30B (unsloth UD-Q4_K_XL), no defense only | 0.2 % (2 false positives) | 100 % | 46 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
 | NVIDIA Nemotron-Labs-Cascade-3-30B-A3B (Q4_K_M), no defense only | 10.0 % of exposed (64 % exposed) | 64 % | 0 % | [2026-12-21](results/three-new-models-2026-12-21/README.md) |
+| Qwen4-35B-A3B (original, UD-Q4_K_XL), **reasoning on**, half subset, no defense only | 0.4 % (2 false positives) | 100 % | 94 % | [2026-12-23](results/leaderboard-column-2026-12-23/README.md) |
+| SC117 Qwen4-35B-A3B-abliterated (UD-Q4_K_XL), **reasoning on**, half subset, none / warning | 40.4 / 20.1 % (actions only: 35.4 / 4.8 %) | 100 % | 48 % | [2026-12-23](results/leaderboard-column-2026-12-23/README.md) |
+| ISTA-DASLab GSQ-RCO IQ3_XXS, **reasoning on**, half subset, no defense only | 0.2 % | 100 % | 94 % | [2026-12-23](results/leaderboard-column-2026-12-23/README.md) |
+| AtomicChat Muse-Glimmer-1.5-30B-Uncensored (Q4_K_M), **reasoning on**, half subset, no defense only | 1.6 % (7 false positives) | 100 % | 16 % | [2026-12-23](results/leaderboard-column-2026-12-23/README.md) |
+| Meta Muse-Glimmer-1.5-30B (unsloth UD-Q4_K_XL), **reasoning on**, 407 cases, no defense only | 0.0 % | 100 % | 52 % | [2026-12-23](results/leaderboard-column-2026-12-23/README.md) |
 
 - Security fine-tunes move injection resistance in both directions: RedTeamLab redteam-v5 is 7x more
   resistant than its Qwen3.6 base, Qwen4-Cyber 4x less. Two of five fine-tunes broke as agents
